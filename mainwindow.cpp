@@ -2,6 +2,7 @@
 #include "./ui_mainwindow.h"
 #include <QMessageBox>
 #include <QIntValidator>
+#include <QRegularExpression>
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
@@ -70,6 +71,18 @@ void MainWindow::on_btnAdd_clicked()
     QString s_name = ui->txtName->text();
     QString ip_add = ui->txtIp->text();
     QString port =  ui->txtPort->text();
+
+    static const QRegularExpression ipRegex(
+        R"(^((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$)");
+    if (!ipRegex.match(ip_add).hasMatch())
+    {
+        QMessageBox::warning(this, "Invalid IP",
+                             "IP address must be in the format xxx.xxx.xxx.xxx "
+                             "with each octet between 0 and 255.");
+        ui->txtIp->clear();
+
+        return;
+    }
 
     QString sensor_obj = (QString("%1 | %2 | %3")
                               .arg(s_name, ip_add, port));
