@@ -29,6 +29,8 @@ private slots:
 
     void on_btnLoad_clicked();
 
+    void on_btnDelete_clicked();
+
 private:
     Ui::MainWindow *ui;
     SensorConfigManager m_configManager; //owns one manager

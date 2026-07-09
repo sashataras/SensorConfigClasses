@@ -126,3 +126,18 @@ void MainWindow::on_btnLoad_clicked()
     QMessageBox::information(this, "Loaded", "Sensors loaded.");
 }
 
+
+void MainWindow::on_btnDelete_clicked()
+{
+    int index = ui->listSensor->currentRow();
+
+    if (index == -1)
+    {
+        QMessageBox::warning(this, "Error", "Please select a sensor to delete.");
+        return;
+    }
+
+    QListWidgetItem *item = ui->listSensor->takeItem(index);
+    delete item;
+}
+
