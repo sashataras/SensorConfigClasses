@@ -1,0 +1,22 @@
+# Qt / C++ build folders
+build/
+cmake-build-*/
+*.user
+*.user.*
+*.autosave
+
+# Compiled files
+*.exe
+*.dll
+*.o
+*.obj
+
+# CMake
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
