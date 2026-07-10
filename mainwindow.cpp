@@ -70,7 +70,7 @@ void MainWindow::on_btnAdd_clicked()
 {
     QString s_name = ui->txtName->text();
     QString ip_add = ui->txtIp->text();
-    QString port =  ui->txtPort->text();
+    QString port_num =  ui->txtPort->text();
 
     static const QRegularExpression ipRegex(
         R"(^((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$)");
@@ -85,7 +85,7 @@ void MainWindow::on_btnAdd_clicked()
     }
 
     QString sensor_obj = (QString("%1 | %2 | %3")
-                              .arg(s_name, ip_add, port));
+                              .arg(s_name, ip_add, port_num));
 
     ui->listSensor->addItem(sensor_obj);
 
