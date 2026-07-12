@@ -3,6 +3,7 @@
 
 #include <QMainWindow>
 #include "sensorconfigmanager.h"
+#include <QCloseEvent>
 
 QT_BEGIN_NAMESPACE
 namespace Ui {
@@ -33,9 +34,11 @@ private slots:
 
     void updateProgress();
     void updateIpFormatting();
+    void closeEvent(QCloseEvent *event) override;
 
 private:
     Ui::MainWindow *ui;
     SensorConfigManager m_configManager; //owns one manager
+    bool m_modified = false; //save/discard changes
 };
 #endif // MAINWINDOW_H

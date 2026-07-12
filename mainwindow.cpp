@@ -38,17 +38,21 @@ void MainWindow::updateProgress()
 void MainWindow::updateIpFormatting()
 {
     QString text = ui->txtIp->text();
-    QString digits;
-    for (const QChar &c : text) {
-        if (c.isDigit()) digits += c;
-    }
-    if (digits.size() > 12) digits = digits.left(12);
 
-    QString formatted;
-    for (int i = 0; i < digits.size(); ++i) {
-        if (i > 0 && i % 3 == 0) formatted += '.';
-        formatted += digits[i];
+    // Split by dots, keep only digits in each octet
+    QStringList parts = text.split('.');
+    QStringList octets;
+    for (const QString &part : parts) {
+        QString digits;
+        for (const QChar &c : part) {
+            if (c.isDigit()) digits += c;
+        }
+        if (digits.size() > 3) digits = digits.left(3);
+        octets.append(digits);
+        if (octets.size() >= 4) break; // max 4 octets
     }
+
+    QString formatted = octets.join('.');
 
     if (text != formatted) {
         ui->txtIp->blockSignals(true);
@@ -136,7 +140,7 @@ void MainWindow::on_btnAdd_clicked()
     ui->listSensor->addItem(sensor_obj);
 
     //--
-
+    m_modified = true;
     ui->txtName->clear();
     ui->txtIp->clear();
     ui->txtPort->clear();
@@ -154,6 +158,7 @@ void MainWindow::on_btnSave_clicked()
     }
 
     QMessageBox::information(this, "Saved", "Sensors saved.");
+    m_modified = false;
 }
 
 //SensorConfigManager → QVector<Sensor> → QListWidget
@@ -170,6 +175,7 @@ void MainWindow::on_btnLoad_clicked()
     displaySensors(sensors);
 
     QMessageBox::information(this, "Loaded", "Sensors loaded.");
+    m_modified = false;
 }
 
 
@@ -185,5 +191,23 @@ void MainWindow::on_btnDelete_clicked()
 
     QListWidgetItem *item = ui->listSensor->takeItem(index);
     delete item;
+    m_modified = true;
 }
 
+void MainWindow::closeEvent(QCloseEvent *event)
+{
+    if (m_modified)
+    {
+        QMessageBox::StandardButton res = QMessageBox::question(
+            this, "Save Changes", "Save before exiting?",
+            QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel);
+
+        if (res == QMessageBox::Yes) {
+            on_btnSave_clicked();
+            if (!m_modified) event->accept();
+            else event->ignore();
+        }
+        else if (res == QMessageBox::No) { event->accept(); }
+        else { event->ignore(); }
+    }
+}
