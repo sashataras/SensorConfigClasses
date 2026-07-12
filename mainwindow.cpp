@@ -12,6 +12,52 @@ MainWindow::MainWindow(QWidget *parent)
     ui->setupUi(this);
     ui->txtPort->setValidator(
         new QIntValidator(0, 65535, this)); //not able to type letters in there
+
+    //prgBar that activates btnAdd after all three inputs filled out
+    ui->prgBar->setRange(0, 3);
+    ui->prgBar->setValue(0);
+    ui->btnAdd->setEnabled(false);
+    ui->txtIp->setMaxLength(15); //###.###.###.### is 15 chars
+
+    connect(ui->txtName, &QLineEdit::textChanged, this, &MainWindow::updateProgress);
+    connect(ui->txtIp,   &QLineEdit::textChanged, this, &MainWindow::updateIpFormatting);
+    connect(ui->txtPort, &QLineEdit::textChanged, this, &MainWindow::updateProgress);
+}
+
+void MainWindow::updateProgress()
+{
+    int filled = 0;
+    if (!ui->txtName->text().isEmpty()) ++filled;
+    if (!ui->txtIp->text().isEmpty())   ++filled;
+    if (!ui->txtPort->text().isEmpty()) ++filled;
+
+    ui->prgBar->setValue(filled);
+    ui->btnAdd->setEnabled(filled == 3);
+}
+
+void MainWindow::updateIpFormatting()
+{
+    QString text = ui->txtIp->text();
+    QString digits;
+    for (const QChar &c : text) {
+        if (c.isDigit()) digits += c;
+    }
+    if (digits.size() > 12) digits = digits.left(12);
+
+    QString formatted;
+    for (int i = 0; i < digits.size(); ++i) {
+        if (i > 0 && i % 3 == 0) formatted += '.';
+        formatted += digits[i];
+    }
+
+    if (text != formatted) {
+        ui->txtIp->blockSignals(true);
+        ui->txtIp->setText(formatted);
+        ui->txtIp->setCursorPosition(formatted.size());
+        ui->txtIp->blockSignals(false);
+    }
+
+    updateProgress();
 }
 
 MainWindow::~MainWindow()

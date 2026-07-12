@@ -31,6 +31,9 @@ private slots:
 
     void on_btnDelete_clicked();
 
+    void updateProgress();
+    void updateIpFormatting();
+
 private:
     Ui::MainWindow *ui;
     SensorConfigManager m_configManager; //owns one manager
