@@ -8,8 +8,7 @@ struct Sensor
 {
     QString name;
     QString ip;
-    int port;
-    //check
+    int port = 0;
 };
 
 #endif // SENSOR_H

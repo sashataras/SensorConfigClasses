@@ -38,17 +38,21 @@ void MainWindow::updateProgress()
 void MainWindow::updateIpFormatting()
 {
     QString text = ui->txtIp->text();
-    QString digits;
-    for (const QChar &c : text) {
-        if (c.isDigit()) digits += c;
-    }
-    if (digits.size() > 12) digits = digits.left(12);
 
-    QString formatted;
-    for (int i = 0; i < digits.size(); ++i) {
-        if (i > 0 && i % 3 == 0) formatted += '.';
-        formatted += digits[i];
+    // Split by dots, keep only digits in each octet
+    QStringList parts = text.split('.');
+    QStringList octets;
+    for (const QString &part : parts) {
+        QString digits;
+        for (const QChar &c : part) {
+            if (c.isDigit()) digits += c;
+        }
+        if (digits.size() > 3) digits = digits.left(3);
+        octets.append(digits);
+        if (octets.size() >= 4) break; // max 4 octets
     }
+
+    QString formatted = octets.join('.');
 
     if (text != formatted) {
         ui->txtIp->blockSignals(true);
@@ -66,21 +70,23 @@ MainWindow::~MainWindow()
 }
 
 // qlistwidget text -> sensor object -> vector
-QVector<Sensor> MainWindow::getSensorsFromUi() const
+QVector<Sensor> MainWindow::getSensorsFromUi()
 {
     QVector<Sensor> sensors;
 
     int totalItems = ui->listSensor->count();
+    sensors.reserve(totalItems);
+    int skipped = 0;
+
     for (int i = 0; i < totalItems; ++i)
     {
         QListWidgetItem* item = ui->listSensor->item(i);
 
         if (item)
         {
-
             QString text = item->text();
             QStringList parts = text.split(" | ");
-            if (parts.size() != 3) continue;
+            if (parts.size() != 3) { ++skipped; continue; }
 
             Sensor sensor;
             sensor.name = parts[0];
@@ -89,6 +95,12 @@ QVector<Sensor> MainWindow::getSensorsFromUi() const
 
             sensors.append(sensor);
         }
+    }
+
+    if (skipped > 0)
+    {
+        QMessageBox::warning(this, "Data Loss",
+            QString("%1 sensor(s) had malformed data and were skipped.").arg(skipped));
     }
 
     return sensors;
@@ -109,6 +121,8 @@ void MainWindow::displaySensors( const QVector<Sensor>& sensors)
         ui->listSensor->addItem(sensorString);
 
     }
+    updateSensorCount();
+
 }
 
 //=================================
@@ -117,6 +131,15 @@ void MainWindow::on_btnAdd_clicked()
     QString s_name = ui->txtName->text();
     QString ip_add = ui->txtIp->text();
     QString port_number =  ui->txtPort->text();
+    int port_val = port_number.toInt();
+
+    if (port_val < 1 || port_val > 65535)
+    {
+        QMessageBox::warning(this, "Invalid Port",
+                             "Port must be between 1 and 65535.");
+        ui->txtPort->clear();
+        return;
+    }
 
     static const QRegularExpression ipRegex(
         R"(^((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$)");
@@ -134,9 +157,10 @@ void MainWindow::on_btnAdd_clicked()
                               .arg(s_name, ip_add, port_number));
 
     ui->listSensor->addItem(sensor_obj);
+    updateSensorCount();
 
     //--
-
+    m_modified = true;
     ui->txtName->clear();
     ui->txtIp->clear();
     ui->txtPort->clear();
@@ -154,6 +178,7 @@ void MainWindow::on_btnSave_clicked()
     }
 
     QMessageBox::information(this, "Saved", "Sensors saved.");
+    m_modified = false;
 }
 
 //SensorConfigManager → QVector<Sensor> → QListWidget
@@ -170,6 +195,7 @@ void MainWindow::on_btnLoad_clicked()
     displaySensors(sensors);
 
     QMessageBox::information(this, "Loaded", "Sensors loaded.");
+    m_modified = false;
 }
 
 
@@ -185,5 +211,29 @@ void MainWindow::on_btnDelete_clicked()
 
     QListWidgetItem *item = ui->listSensor->takeItem(index);
     delete item;
+    updateSensorCount();
+    m_modified = true;
 }
 
+void MainWindow::closeEvent(QCloseEvent *event)
+{
+    if (m_modified)
+    {
+        QMessageBox::StandardButton res = QMessageBox::question(
+            this, "Save Changes", "Save before exiting?",
+            QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel);
+
+        if (res == QMessageBox::Yes) {
+            on_btnSave_clicked();
+            if (!m_modified) event->accept();
+            else event->ignore();
+        }
+        else if (res == QMessageBox::No) { event->accept(); }
+        else { event->ignore(); }
+    }
+}
+
+void MainWindow::updateSensorCount()
+{
+    ui->lblCount->setText(QString::number(ui->listSensor->count()));
+}

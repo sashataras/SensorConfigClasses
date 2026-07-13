@@ -53,17 +53,21 @@ bool SensorConfigManager::loadSensors(QVector<Sensor>& sensors)
     QByteArray fileData = file.readAll();
     file.close();
 
-    //QJsonParseError parseError;
-    QJsonDocument jsonDoc = QJsonDocument::fromJson(fileData); //&parseError
+    QJsonParseError parseError;
+    QJsonDocument jsonDoc = QJsonDocument::fromJson(fileData, &parseError);
+
+    if (parseError.error != QJsonParseError::NoError || jsonDoc.isNull())
+        return false;
+
     QJsonObject root = jsonDoc.object();
     QJsonArray sensorArray = root["sensors"].toArray();
 
-    sensors.clear(); // in case there are things in there already
-    //we put stuff in the vector
+    sensors.clear();
+    sensors.reserve(sensorArray.size());
 
-    for (int i = 0; i < sensorArray.size(); ++i)
+    for (const QJsonValue& value : sensorArray)
     {
-        QJsonObject sensorObj = sensorArray[i].toObject();
+        QJsonObject sensorObj = value.toObject();
         Sensor sensor;
         sensor.name = sensorObj["name"].toString();
         sensor.ip = sensorObj["ip"].toString();
