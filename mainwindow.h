@@ -19,7 +19,7 @@ public:
     MainWindow(QWidget *parent = nullptr);
     ~MainWindow();
 
-    QVector<Sensor> getSensorsFromUi() const;
+    QVector<Sensor> getSensorsFromUi();
     void displaySensors(const QVector<Sensor>& sensors);
 
 
@@ -35,6 +35,7 @@ private slots:
     void updateProgress();
     void updateIpFormatting();
     void closeEvent(QCloseEvent *event) override;
+    void updateSensorCount();
 
 private:
     Ui::MainWindow *ui;
